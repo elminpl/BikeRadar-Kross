@@ -87,6 +87,6 @@ Polski plik partymola z commita `b88fff07` uzupełniono o 26 kluczy z k7. Dla 13
 
 Pełny przebieg objął 4137 testów, w tym 222 z zestawu zrzutów i nakładki w UTC. Przeszło 4136 testów, a jeden pominięto (CorpusReplayGate). Sprawdzono 792 polskie klucze i ich argumenty formatowania. Dwanaście wzorców zweryfikowano i dostosowano po integracji tekstów oraz widoków z v1.13.0. Kompilacje debug i Release, ktlint oraz kontrola DEX przeszły. Podpisany APK ma kod 52 i certyfikat poprzedniego k7. Próba na fizycznym Echo Pro lub Garminie pozostaje otwarta.
 
-### Kandydat 1.14.k1
+### Kandydat 1.14.k7
 
 Przeszły kompilacja debug, ktlint i 60 wybranych testów JVM w UTC, w tym zapis i odczyt strony, przełączanie trybu wąskiego i przywracanie zapisanej szerokości, pozycja banera oraz aktualizacja wybranych obrazów wzorcowych. W dodatkowym przebiegu weryfikacji Roborazzi w UTC przeszły 54 testy bez różnic obrazów. Polska lokalizacja zachowała 25 kluczy Krossa i obejmuje wszystkie sześć nowych ustawień oraz tekstów dostępności z v1.14.0. Profil urządzenia, pion i poziom oraz pasek nawigacji trzeba jeszcze sprawdzić na fizycznym telefonie z Echo Pro i Garminem; te testy nie potwierdzają działania na drodze.

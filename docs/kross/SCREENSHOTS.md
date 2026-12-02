@@ -1,10 +1,10 @@
 # Zrzuty nowych funkcji BikeRadar-Kross
 
-## 1.14.k1 (kandydat)
+## 1.14.k7 (kandydat)
 
 Polski podgląd z przykładowymi pojazdami: wybrana lewa krawędź, tryb wąski i wysokość 80%.
 
-<img src="screenshots/114k1/nakladka-lewa-waska.png" width="360" alt="Ustawienia nakładki po lewej stronie w trybie wąskim, na danych przykładowych">
+<img src="screenshots/114k7/nakladka-lewa-waska.png" width="360" alt="Ustawienia nakładki po lewej stronie w trybie wąskim, na danych przykładowych">
 
 ## 1.13.k7
 
