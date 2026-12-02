@@ -8,22 +8,23 @@ import android.content.IntentFilter
 import android.os.BatteryManager
 import android.provider.Settings
 import android.util.Log
+import android.view.WindowInsets
 import android.view.WindowManager
 
 /**
- * Production [OverlayHost] backed by the Android [WindowManager]. Owns the
- * window-level state previously held as `@Volatile` fields on
- * [BikeRadarService]: a reference to the attached view + a function that
- * builds the per-attach [WindowManager.LayoutParams]. Re-applies the params
- * on rotation via [onConfigurationChanged].
+ * Production [OverlayHost] backed by the Android [WindowManager]. Tracks the
+ * attached view and lays it out from its [OverlayGeometry] on attach, on
+ * [setGeometry] and after a configuration change ([onConfigurationChanged]),
+ * which re-issues the window parameters so the dp width follows a new
+ * density. The view's drawing keeps the density it was built with.
+ *
+ * Main thread only.
  */
 internal class AndroidOverlayHost(
     private val context: Context,
-    private val buildParams: (WindowManager) -> WindowManager.LayoutParams,
+    private var geometry: OverlayGeometry,
+    private val wm: WindowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager,
 ) : OverlayHost {
-
-    private val wm: WindowManager =
-        context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
 
     @Volatile private var attachedView: RadarOverlayView? = null
 
@@ -32,7 +33,7 @@ internal class AndroidOverlayHost(
     override fun canDrawOverlays(): Boolean = Settings.canDrawOverlays(context)
 
     override fun attach(view: RadarOverlayView): Throwable? = try {
-        wm.addView(view, buildParams(wm))
+        wm.addView(view, params())
         attachedView = view
         null
     } catch (t: Throwable) {
@@ -44,7 +45,7 @@ internal class AndroidOverlayHost(
         try {
             wm.removeView(view)
         } catch (t: Throwable) {
-            Log.w(TAG, "removeView failed: $t")
+            Log.w(TAG, "removeView failed", t)
         } finally {
             // Only clear the tracked reference if it still pointed to this
             // view; a fast detach->attach cycle could otherwise null out the
@@ -53,15 +54,37 @@ internal class AndroidOverlayHost(
         }
     }
 
-    override fun onConfigurationChanged() {
+    override fun onConfigurationChanged() = relayout()
+
+    /** Re-lays out an attached view; a detached host applies it on the next attach. */
+    fun setGeometry(geometry: OverlayGeometry) {
+        if (geometry == this.geometry) return
+        this.geometry = geometry
+        relayout()
+    }
+
+    private fun relayout() {
         val view = attachedView ?: return
         try {
-            wm.updateViewLayout(view, buildParams(wm))
-        } catch (_: Throwable) {
-            // Layout-update can throw if the view was detached between the
-            // null check and the call; safe to ignore (the next attach will
-            // re-issue layout params).
+            wm.updateViewLayout(view, params())
+        } catch (t: Throwable) {
+            // Defensive: throws only if the view was removed outside this host;
+            // a revoked overlay permission hides the window rather than removing it.
+            Log.w(TAG, "updateViewLayout failed", t)
         }
+    }
+
+    private fun params(): WindowManager.LayoutParams {
+        val metrics = wm.currentWindowMetrics
+        val bounds = metrics.bounds
+        val bars = metrics.windowInsets.getInsetsIgnoringVisibility(
+            WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout(),
+        )
+        return geometry.layoutParams(
+            context.resources.displayMetrics.density,
+            availableWidthPx = bounds.width().takeIf { it > 0 } ?: Int.MAX_VALUE,
+            availableHeightPx = bounds.height() - bars.top - bars.bottom,
+        )
     }
 
     private companion object {

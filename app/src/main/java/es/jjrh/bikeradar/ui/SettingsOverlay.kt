@@ -19,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -29,12 +30,14 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.navigation.NavController
 import es.jjrh.bikeradar.DataSource
+import es.jjrh.bikeradar.OverlayEdge
 import es.jjrh.bikeradar.R
 import es.jjrh.bikeradar.RadarOverlayView
 import es.jjrh.bikeradar.RadarState
 import es.jjrh.bikeradar.Vehicle
 import es.jjrh.bikeradar.data.Prefs
 import es.jjrh.bikeradar.data.PrefsSnapshot
+import es.jjrh.bikeradar.stripGeometry
 import kotlin.math.roundToInt
 
 private val previewState = RadarState(
@@ -50,6 +53,7 @@ private val previewState = RadarState(
 internal fun SettingsOverlay(navController: NavController, prefs: Prefs) {
     val settings by prefs.flow.collectAsState(initial = prefs.snapshot())
     var fullSize by rememberSaveable { mutableStateOf(false) }
+    var showSidePicker by rememberSaveable { mutableStateOf(false) }
     UiTheme {
         val br = LocalBrColors.current
         Column(
@@ -76,14 +80,32 @@ internal fun SettingsOverlay(navController: NavController, prefs: Prefs) {
                     }
                 }
             }
-            SettingsSliderRow(
-                title = stringResource(R.string.settings_overlay_width),
-                valueDisplay = stringResource(R.string.settings_overlay_dp, settings.overlayWidthDp),
-                helper = null,
-                value = settings.overlayWidthDp.toFloat(),
-                valueRange = 80f..220f,
-                onValueChange = { prefs.overlayWidthDp = it.roundToInt() },
+            OverlayPlacementRows(
+                onLeft = settings.overlayOnLeft,
+                onSideClick = { showSidePicker = true },
+                narrow = settings.overlayNarrow,
+                onNarrowChange = { prefs.overlayNarrow = it },
             )
+            if (showSidePicker) {
+                OverlaySidePicker(
+                    onLeft = settings.overlayOnLeft,
+                    onSelect = {
+                        prefs.overlayOnLeft = it
+                        showSidePicker = false
+                    },
+                    onDismiss = { showSidePicker = false },
+                )
+            }
+            if (!settings.overlayNarrow) {
+                SettingsSliderRow(
+                    title = stringResource(R.string.settings_overlay_width),
+                    valueDisplay = stringResource(R.string.settings_overlay_dp, settings.overlayWidthDp),
+                    helper = null,
+                    value = settings.overlayWidthDp.toFloat(),
+                    valueRange = 80f..220f,
+                    onValueChange = { prefs.overlayWidthDp = it.roundToInt() },
+                )
+            }
             SettingsSliderRow(
                 title = stringResource(R.string.settings_overlay_height),
                 valueDisplay = stringResource(R.string.settings_radar_percent_value, settings.overlayHeightPct),
@@ -115,6 +137,8 @@ internal fun SettingsOverlay(navController: NavController, prefs: Prefs) {
 @Composable
 private fun OverlayPreview(settings: PrefsSnapshot, modifier: Modifier) {
     val br = LocalBrColors.current
+    val geometry = settings.stripGeometry()
+    val alignment = if (geometry.edge == OverlayEdge.LEFT) AbsoluteAlignment.TopLeft else AbsoluteAlignment.TopRight
     BoxWithConstraints(modifier.background(br.bgElev1)) {
         val roadColor = br.hairline2
         Canvas(Modifier.fillMaxSize()) {
@@ -124,9 +148,9 @@ private fun OverlayPreview(settings: PrefsSnapshot, modifier: Modifier) {
             drawLine(roadColor, Offset(size.width * 0.2f, 0f), Offset(size.width * 0.54f, size.height), 12.dp.toPx())
         }
         AndroidView(
-            modifier = Modifier.align(Alignment.TopEnd).size(
-                width = settings.overlayWidthDp.dp.coerceAtMost(maxWidth),
-                height = maxHeight * (settings.overlayHeightPct / 100f),
+            modifier = Modifier.align(alignment).size(
+                width = geometry.widthDp.dp.coerceAtMost(maxWidth),
+                height = maxHeight * (geometry.heightPct / 100f),
             ),
             factory = { RadarOverlayView(it) },
             update = { view ->

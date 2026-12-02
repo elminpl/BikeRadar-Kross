@@ -158,8 +158,8 @@ android {
         manifestPlaceholders["radarPermission"] = "es.jjrh.bikeradar.permission.RADAR"
         minSdk = 31
         targetSdk = 36
-        versionCode = 45
-        versionName = "1.13.0"
+        versionCode = 46
+        versionName = "1.14.0"
 
         // Empty by default so no HA bearer token is ever baked into a
         // release (or any non-debug) APK's DEX. The debug buildType below
@@ -399,7 +399,8 @@ tasks.withType<Test>().configureEach {
     // Gradle daemon). CorpusReplayGate assume-skips when unset, so CI and
     // corpus-less checkouts are unaffected. corpusRecord=true rewrites the
     // baseline instead of comparing; corpusUnconfidentWait=true compares with
-    // the Experimental wait on and refuses to record.
+    // the Experimental wait on, and corpusMirror=true compares every ride
+    // mirrored left to right. Both refuse to record.
     (project.findProperty("bikeradar.corpusDir") as String?)?.let {
         systemProperty("bikeradar.corpusDir", it)
         // The gate's summary lines (captures replayed, fresh-capture count)
@@ -412,6 +413,9 @@ tasks.withType<Test>().configureEach {
     }
     (project.findProperty("bikeradar.corpusUnconfidentWait") as String?)?.let {
         systemProperty("bikeradar.corpusUnconfidentWait", it)
+    }
+    (project.findProperty("bikeradar.corpusMirror") as String?)?.let {
+        systemProperty("bikeradar.corpusMirror", it)
     }
     // Cue-ledger golden regeneration: -Pbikeradar.cueLedgerRecord=true makes
     // CueLedgerReplayTest print the freshly-computed ledger to stdout (paste

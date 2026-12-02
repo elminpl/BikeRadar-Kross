@@ -19,6 +19,8 @@ Test release `1.13.k7` (based on upstream `v1.13.0`) discovers the Echo Pro, sho
 
 The Debug screen includes a device readout. Capture logging groups quick reconnects to the same radar into one file. The development goals include reliable BLE/GATT connections and notification subscriptions, clear connection and telemetry states, validated frame decoding, and on-road verification of the overlay and alerts.
 
+The `1.14.k1` update candidate adds a left/right overlay setting and a narrow mode while keeping the custom width and height in Overlay settings. See [the Kross changelog](CHANGELOG-KROSS.md#114k1-kandydat).
+
 ### Documentation
 
 - [Kross versions and changelog](CHANGELOG-KROSS.md)
@@ -62,6 +64,8 @@ Projekt jest prywatną, niezależną modyfikacją [Bike Radar Overlay autorstwa 
 ### Co już ustalono
 
 Aplikacja wykrywa Kross Echo Pro, pokazuje stan połączenia i dekoduje odległość oraz zagrożenie z potwierdzonych ramek. Menu Diagnostyka zawiera próbny odczyt danych urządzenia. Dziennik przechwytywania łączy szybkie ponowne połączenia tego samego radaru w jeden plik. Szczegóły opisuje [dokumentacja BLE](docs/kross/BLE_PROTOCOL.md).
+
+Kandydat `1.14.k1` dodaje wybór strony ekranu i tryb wąski w ustawieniach **Nakładki**. Dotychczasowe suwaki szerokości i wysokości pozostają dostępne. Zobacz [listę zmian](CHANGELOG-KROSS.md#114k1-kandydat).
 
 ### Dokumentacja
 
