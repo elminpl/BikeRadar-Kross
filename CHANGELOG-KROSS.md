@@ -21,6 +21,14 @@ Archiwum obejmuje 19 plików APK i 8 etapów funkcjonalnych, z czego 7 przypada 
 
 Po `k1` dodano automatyzację aktualizacji oryginału i zapisano procedurę aktualizowania GitHuba po kompilacji. Kolejna wersja aplikacji na bazie 1.12.2 otrzymała numer `k2`.
 
+## 1.14.k7 (kandydat)
+
+- Zintegrowano [Bike Radar Overlay v1.14.0](https://github.com/partymola/android-bike-radar-overlay/releases/tag/v1.14.0). Kandydat ma rewizję k1 i kod APK **53**.
+- Na ekranie **Ustawienia → Nakładka** można wybrać lewą lub prawą krawędź oraz wąski tryb 80 dp. Po wyłączeniu wąskiego trybu wraca zapisana własna szerokość. Wysokość, przezroczystość i zasięg pozostały regulowane niezależnie.
+- Podgląd, nakładka jazdy i nakładka demonstracyjna używają tych samych ustawień. Baner braku radaru podąża za wybraną krawędzią, ale ma własną szerokość.
+- Przeniesiono poprawki TalkBack dla list wyboru. Nie zmieniono obsługi ramek Krossa ani logiki BLE; zachowanie na fizycznym Echo Pro i Garminie pozostaje do sprawdzenia.
+- Lokalnie przeszły kompilacja debug, ktlint i 60 wybranych testów JVM w UTC, obejmujących geometrię okna, ustawienia i obrazy wzorcowe. Dodatkowy przebieg Roborazzi w UTC objął 54 testy i zakończył się bez różnic obrazów. [Zrzut nowych ustawień](docs/kross/SCREENSHOTS.md#114k7-kandydat)
+
 ## 1.13.k7
 
 - Połączono kod [Bike Radar Overlay v1.13.0](https://github.com/partymola/android-bike-radar-overlay/releases/tag/v1.13.0) z gałęzią Krossa. Zachowano rewizję k7 zgodnie z przyjętą nazwą wydania. Kod APK zwiększono do **52**, żeby można było zaktualizować `1.12.2.k7`.

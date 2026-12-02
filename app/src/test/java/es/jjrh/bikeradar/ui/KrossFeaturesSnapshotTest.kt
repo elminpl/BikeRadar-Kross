@@ -37,6 +37,17 @@ class KrossFeaturesSnapshotTest {
     }
 
     @Test
+    fun overlaySettingsNarrowLeft() {
+        val prefs = Prefs(ApplicationProvider.getApplicationContext()).apply {
+            overlayOnLeft = true
+            overlayNarrow = true
+            overlayWidthDp = 170
+            overlayHeightPct = 80
+        }
+        captureRoboImage { SettingsOverlay(rememberNavController(), prefs) }
+    }
+
+    @Test
     fun passingCount() {
         ClosePassStateBus.reset()
         ClosePassStateBus.increment(2)

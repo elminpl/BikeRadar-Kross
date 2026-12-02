@@ -16,15 +16,12 @@ import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.content.res.Configuration
-import android.graphics.PixelFormat
 import android.hardware.SensorManager
 import android.media.AudioManager
 import android.os.IBinder
 import android.os.ParcelUuid
 import android.os.SystemClock
 import android.util.Log
-import android.view.Gravity
-import android.view.WindowManager
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import es.jjrh.bikeradar.data.HaCredentials
@@ -257,16 +254,20 @@ class BikeRadarService : Service() {
     private val walkAwaySnoozeJob = AtomicReference<Job?>(null)
 
     // Overlay window + view ownership lives in AndroidOverlayHost; the
-    // service forwards onConfigurationChanged so the host re-applies layout
-    // params on rotation.
-    private lateinit var overlayHost: AndroidOverlayHost
+    // service forwards onConfigurationChanged so the host re-issues the
+    // window parameters, whose dp width follows a new density.
+    @androidx.annotation.VisibleForTesting
+    internal lateinit var overlayHost: AndroidOverlayHost
+        private set
 
     // Second overlay host for the service-owned "reconnecting" banner shown
     // while the rear-radar link is down (the per-connection pipeline and its
     // view are torn down during the drop, so this is a separate surface).
     // Driven off RadarLinkVisualDecider from the walk-away tick. The view ref
     // is touched only on the main thread (show/hide dispatch to Main).
-    private lateinit var reconnectHost: AndroidOverlayHost
+    @androidx.annotation.VisibleForTesting
+    internal lateinit var reconnectHost: AndroidOverlayHost
+        private set
     private var reconnectBannerView: RadarOverlayView? = null
 
     // Pipeline orchestrates the per-frame combine(RadarStateBus +
@@ -450,13 +451,19 @@ class BikeRadarService : Service() {
             }
         }
 
-        overlayHost = AndroidOverlayHost(this, ::buildOverlayParams)
-        reconnectHost = AndroidOverlayHost(this, ::buildOverlayParams)
+        // Seeded from the stored settings, so neither window opens at the
+        // default and then jumps (`OverlayGeometryServiceTest`).
+        val overlaySettings = overlayPrefs
+        overlayHost = AndroidOverlayHost(this, overlaySettings.stripGeometry())
+        reconnectHost = AndroidOverlayHost(this, OverlayGeometry.banner(overlaySettings.overlayOnLeft))
+        // On Main, the only thread setGeometry may run on; the snapshots are
+        // built off Main.
         scope.launch(Dispatchers.Main) {
-            prefs.flow.map { it.overlayWidthDp to it.overlayHeightPct }.distinctUntilChanged().collect {
-                overlayHost.onConfigurationChanged()
-                reconnectHost.onConfigurationChanged()
-            }
+            prefs.flow.map { it.stripGeometry() to OverlayGeometry.banner(it.overlayOnLeft) }
+                .distinctUntilChanged().flowOn(Dispatchers.IO).collect { (strip, banner) ->
+                    overlayHost.setGeometry(strip)
+                    reconnectHost.setGeometry(banner)
+                }
         }
         turnSensor = TurnSensorController(
             sensorManager = getSystemService(SENSOR_SERVICE) as? SensorManager,
@@ -1434,22 +1441,6 @@ class BikeRadarService : Service() {
     private fun pruneCaptureLogs() = captureLog.prune()
 
     // ── helpers ───────────────────────────────────────────────────────────────
-
-    private fun dpToPx(dp: Int): Int = (dp * resources.displayMetrics.density).toInt()
-
-    private fun buildOverlayParams(wm: WindowManager) = WindowManager.LayoutParams(
-        dpToPx(prefs.overlayWidthDp).coerceAtMost(wm.currentWindowMetrics.bounds.width()),
-        (wm.currentWindowMetrics.bounds.height() * prefs.overlayHeightPct / 100),
-        WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-            WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
-            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-        PixelFormat.TRANSLUCENT,
-    ).also {
-        it.gravity = Gravity.TOP or Gravity.END
-        it.x = 0
-        it.y = 0
-    }
 
     private fun isRearDevice(name: String): Boolean = DeviceNameMatcher.isRearAdvert(name)
 

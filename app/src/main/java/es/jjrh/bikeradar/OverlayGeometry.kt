@@ -1,0 +1,72 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 JJ del Rio
+package es.jjrh.bikeradar
+
+import android.graphics.PixelFormat
+import android.view.Gravity
+import android.view.WindowManager
+import es.jjrh.bikeradar.data.PrefsSnapshot
+
+internal enum class OverlayEdge { LEFT, RIGHT }
+
+/** Which screen edge the overlay window sits on, and how much of the available space it uses. */
+internal data class OverlayGeometry(
+    val edge: OverlayEdge,
+    val widthDp: Int,
+    val heightPct: Int = 100,
+) {
+    companion object {
+        private const val WIDE_DP = 130
+        private const val NARROW_DP = 80
+
+        /** The ride strip's window for the rider's overlay settings. */
+        fun strip(onLeft: Boolean, narrow: Boolean, widthDp: Int = WIDE_DP, heightPct: Int = 100): OverlayGeometry = OverlayGeometry(
+            edge(onLeft),
+            if (narrow) NARROW_DP else widthDp,
+            heightPct,
+        )
+
+        /** The dead-radar banner's window: the strip's edge, never narrowed, as its copy wraps to 130 dp. */
+        fun banner(onLeft: Boolean): OverlayGeometry = OverlayGeometry(edge(onLeft), WIDE_DP)
+
+        private fun edge(onLeft: Boolean) = if (onLeft) OverlayEdge.LEFT else OverlayEdge.RIGHT
+    }
+
+    // Physical LEFT/RIGHT, never START/END: the setting names a physical edge.
+    val gravity: Int
+        get() = Gravity.TOP or when (edge) {
+            OverlayEdge.LEFT -> Gravity.LEFT
+            OverlayEdge.RIGHT -> Gravity.RIGHT
+        }
+
+    fun widthPx(density: Float): Int = (widthDp * density).toInt()
+
+    fun layoutParams(
+        density: Float,
+        availableWidthPx: Int = Int.MAX_VALUE,
+        availableHeightPx: Int = 0,
+    ): WindowManager.LayoutParams = WindowManager.LayoutParams(
+        widthPx(density).coerceAtMost(availableWidthPx),
+        // Not the display height: the view would be measured at it while the frame stops at the navigation bar,
+        // drawing its bottom off-screen. AndroidOverlayHostTest pins the -1; only a device shows the clipping.
+        if (heightPct == 100 || availableHeightPx <= 0) WindowManager.LayoutParams.MATCH_PARENT else availableHeightPx * heightPct / 100,
+        WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+            WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+        PixelFormat.TRANSLUCENT,
+    ).also {
+        it.gravity = gravity
+        it.x = 0
+        it.y = 0
+        // DEFAULT, not SHORT_EDGES: the strip is meant to sit off a camera cutout, not under it.
+        it.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT
+    }
+}
+
+internal fun PrefsSnapshot.stripGeometry(): OverlayGeometry = OverlayGeometry.strip(
+    overlayOnLeft,
+    overlayNarrow,
+    overlayWidthDp,
+    overlayHeightPct,
+)
